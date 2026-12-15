@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Favicon PROVISIONAL en guinda institucional. Reemplazar por el logo oficial (ver PENDIENTES.md). -->
+  <rect width="64" height="64" rx="12" fill="#7A1922"/>
+  <path d="M19 15v19a13 13 0 0 0 26 0V15" fill="none" stroke="#FAF7F4" stroke-width="8" stroke-linecap="round"/>
+</svg>
