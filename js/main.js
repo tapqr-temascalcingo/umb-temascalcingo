@@ -46,14 +46,22 @@ if (menuBtn && menu) {
 }
 
 /* ── Fotos, el 9 y la línea de los cerros aparecen al entrar en pantalla (una sola vez) ── */
-const vistos = document.querySelectorAll('.revela, .aparece, .trazo');
+/*    Las fotos de un carrusel aparecen juntas cuando el carrusel entra (las que están fuera,
+      a la derecha, ya están listas al deslizar), con 60 ms entre una y otra. */
+const vistos = [...document.querySelectorAll('.revela, .aparece, .trazo')].filter(el => !el.closest('.carrusel'));
+const carruseles = [...document.querySelectorAll('.carrusel')];
+const ver = el => {
+  if (el.classList.contains('carrusel')) {
+    el.querySelectorAll('.revela').forEach((f, i) => { f.style.transitionDelay = `${Math.min(i, 3) * 60}ms`; f.classList.add('visto'); });
+  } else el.classList.add('visto');
+};
 if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); }
+    if (e.isIntersecting) { ver(e.target); io.unobserve(e.target); }
   }), { rootMargin: '0px 0px -10% 0px' });
-  vistos.forEach(el => io.observe(el));
+  [...vistos, ...carruseles].forEach(el => io.observe(el));
 } else {
-  vistos.forEach(el => el.classList.add('visto'));
+  [...vistos, ...carruseles].forEach(ver);
 }
 
 /* ── Carreras: tocar un nombre abre su franja y cierra las demás ── */
