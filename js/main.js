@@ -1,82 +1,67 @@
 // ═══════════════════════════════════════════════════════
-//  UES Temascalcingo · main.js
-//  Cada bloque revisa que su elemento exista: el mismo archivo
-//  sirve para el inicio y para las páginas de carrera.
-//  Nada depende del cursor: todo funciona con el dedo y el teclado.
+//  UES Temascalcingo · main.js · DISEÑO FINAL
+//  Cada bloque revisa que su elemento exista. Sin JS, la página se ve completa:
+//  solo faltan el número de días y la respuesta del promedio.
 // ═══════════════════════════════════════════════════════
 
-/* ── Barra superior: línea inferior al bajar ── */
-const barra = document.getElementById('barra');
-if (barra) {
-  const f = () => barra.classList.toggle('bajo', scrollY > 8);
-  addEventListener('scroll', f, { passive: true }); f();
+/* ── Días de la convocatoria (2 de marzo al 15 de mayo de 2027). Cambia sola:
+      antes cuenta para que abra, durante para que cierre y después invita a preguntar. ── */
+const cuenta = document.querySelector('[data-cuenta]');
+if (cuenta) {
+  const hoy = new Date();
+  const dias = (m, d) => Math.round((Date.UTC(2027, m, d) - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 864e5);
+  const abre = dias(2, 2), cierra = dias(4, 15);
+  const num = cuenta.querySelector('[data-cuenta-num]');
+  const aviso = cuenta.querySelector('[data-cuenta-aviso]');
+  if (abre > 0) { num.textContent = abre; aviso.textContent = abre === 1 ? 'día para que abra la primera convocatoria' : 'días para que abra la primera convocatoria'; num.hidden = false; }
+  else if (cierra >= 0) { num.textContent = cierra; aviso.textContent = cierra === 1 ? 'día para que cierre la convocatoria' : 'días para que cierre la convocatoria'; num.hidden = false; }
+  else aviso.textContent = 'Pregunta por la siguiente convocatoria';
+  // Píldora de la portada (tableta y computadora): el mismo número
+  const mini = document.querySelector('[data-cuenta-mini]');
+  if (mini && !num.hidden) { mini.querySelector('b').textContent = num.textContent; mini.querySelector('span').textContent = aviso.textContent; mini.hidden = false; }
 }
 
-/* ── "Pedir informes" de la barra: aparece solo después de pasar el de la portada,
-      para que no se repita en la primera pantalla ── */
-const ctaBarra = document.querySelector('[data-cta-barra]');
-const ctaPortada = document.querySelector('[data-cta-portada]');
-if (ctaBarra && ctaPortada) {
-  const mostrar = v => { ctaBarra.classList.toggle('oculto', !v); ctaBarra.inert = !v; };
-  new IntersectionObserver(([e]) => mostrar(!e.isIntersecting && e.boundingClientRect.top < 0), {
-    rootMargin: `-${barra ? barra.offsetHeight : 60}px 0px 0px 0px`
-  }).observe(ctaPortada);
-} else if (ctaBarra) {
-  ctaBarra.classList.remove('oculto'); ctaBarra.inert = false;
-}
-
-/* ── Menú del celular ── */
-const menuBtn = document.getElementById('menuBtn');
-const menu = document.getElementById('menu');
-if (menuBtn && menu) {
-  const uso = menuBtn.querySelector('use');
-  const setMenu = abierto => {
-    menu.hidden = !abierto;
-    menuBtn.setAttribute('aria-expanded', String(abierto));
-    menuBtn.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
-    uso.setAttribute('href', abierto ? '#i-x' : '#i-menu');
+/* ── ¿Entras sin examen? 9.0 o más de prepa estatal del Edomex; 9.5 o más de otra escuela. ── */
+const prom = document.getElementById('prom');
+if (prom) {
+  const caja = prom.closest('.pase');
+  const botones = [...caja.querySelectorAll('[data-prepa]')];
+  const numero = document.getElementById('promNum');
+  const res = caja.querySelector('[data-res]');
+  const [titulo, texto] = res.querySelectorAll('p');
+  let estatal = true;
+  const pintar = () => {
+    const v = Number(prom.value), min = estatal ? 9 : 9.5, pasa = v >= min - 0.001;
+    numero.textContent = v.toFixed(1);
+    prom.setAttribute('aria-valuetext', `Promedio ${v.toFixed(1)}`);
+    res.classList.toggle('no', !pasa);
+    titulo.textContent = pasa ? 'Podrías pedir el pase sin examen' : 'Te toca presentar examen';
+    texto.textContent = pasa ? (estatal ? 'Si egresaste hace más de 3 ciclos, pregunta antes.' : 'Confirma tu caso con la escuela.') : `Para el pase necesitas ${min.toFixed(1)} o más.`;
   };
-  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
-  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); }
-  });
-  document.addEventListener('click', e => { if (!menu.hidden && !barra.contains(e.target)) setMenu(false); });
-  matchMedia('(min-width: 72rem)').addEventListener('change', e => { if (e.matches) setMenu(false); });
+  botones.forEach(b => b.addEventListener('click', () => {
+    estatal = b.dataset.prepa === '9';
+    botones.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    pintar();
+  }));
+  prom.addEventListener('input', pintar);
+  pintar();
 }
 
-/* ── Fotos, el 9 y la línea de los cerros aparecen al entrar en pantalla (una sola vez) ── */
-/*    Las fotos de un carrusel aparecen juntas cuando el carrusel entra (las que están fuera,
-      a la derecha, ya están listas al deslizar), con 60 ms entre una y otra. */
-const vistos = [...document.querySelectorAll('.revela, .aparece, .trazo')].filter(el => !el.closest('.carrusel'));
-const carruseles = [...document.querySelectorAll('.carrusel')];
-const ver = el => {
-  if (el.classList.contains('carrusel')) {
-    el.querySelectorAll('.revela').forEach((f, i) => { f.style.transitionDelay = `${Math.min(i, 3) * 60}ms`; f.classList.add('visto'); });
-  } else el.classList.add('visto');
-};
-if ('IntersectionObserver' in window) {
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) { ver(e.target); io.unobserve(e.target); }
-  }), { rootMargin: '0px 0px -10% 0px' });
-  [...vistos, ...carruseles].forEach(el => io.observe(el));
-} else {
-  [...vistos, ...carruseles].forEach(ver);
+/* ── Carreras: un solo botón abre las materias de los 9 semestres juntas.
+      Al entrar están cerradas; sin JS se quedan abiertas (nada se pierde). ── */
+const botonMaterias = document.querySelector('[data-materias]');
+if (botonMaterias) {
+  const sems = document.getElementById(botonMaterias.getAttribute('aria-controls'));
+  const poner = abierto => {
+    sems.hidden = !abierto;
+    botonMaterias.setAttribute('aria-expanded', String(abierto));
+    botonMaterias.textContent = abierto ? 'Ocultar materias' : 'Ver todas las materias';
+  };
+  poner(false);
+  botonMaterias.addEventListener('click', () => poner(sems.hidden));
 }
 
-/* ── Carreras: tocar un nombre abre su franja y cierra las demás ── */
-document.querySelectorAll('[data-carreras]').forEach(lista => {
-  const items = [...lista.querySelectorAll('.c-item')];
-  const activar = (item, abrir) => items.forEach(it => {
-    const on = it === item && abrir;
-    it.classList.toggle('activo', on);
-    it.querySelector('.c-nombre').setAttribute('aria-expanded', String(on));
-    it.querySelector('.c-detalle').inert = !on;
-  });
-  items.forEach(it => it.querySelector('.c-nombre').addEventListener('click', () => activar(it, !it.classList.contains('activo'))));
-});
-
-/* ── Mapa: se carga solo cuando la persona lo pide ── */
+/* ── Mapa: se carga solo cuando la persona lo pide, para cuidar sus datos móviles ── */
 const mapa = document.getElementById('mapa');
 const mapaBoton = document.getElementById('mapaBoton');
 if (mapa && mapaBoton) {
@@ -90,18 +75,3 @@ if (mapa && mapaBoton) {
     iframe.focus();
   }, { once: true });
 }
-
-/* ── Compartir una carrera: menú del teléfono; si no existe, WhatsApp ── */
-document.querySelectorAll('[data-compartir]').forEach(btn => {
-  const aviso = btn.closest('.plano-txt')?.querySelector('.compartir-aviso');
-  btn.addEventListener('click', async () => {
-    const titulo = btn.dataset.titulo || document.title;
-    const url = location.href.split('#')[0];
-    if (navigator.share) {
-      try { await navigator.share({ title: titulo, text: titulo, url }); } catch { /* la persona canceló */ }
-      return;
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${titulo} ${url}`)}`, '_blank', 'noopener');
-    if (aviso) aviso.textContent = 'Se abrió WhatsApp para compartir la carrera.';
-  });
-});
