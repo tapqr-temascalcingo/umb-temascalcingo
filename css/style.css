@@ -1,13 +1,13 @@
 
 @font-face {
   font-family: "Archivo";
-  src: url("../fonts/archivo-ancho-62-125.woff2?v=7") format("woff2-variations"), url("../fonts/archivo-ancho-62-125.woff2?v=7") format("woff2");
+  src: url("../fonts/archivo-ancho-62-125.woff2?v=8") format("woff2-variations"), url("../fonts/archivo-ancho-62-125.woff2?v=8") format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
   font-display: swap;
 }
 :root {
-  --vino: #9E1B32;          
+  --vino: #8C0F31;          
   --texto: #4A0815;         
   --rosa: #F7C6CD;          
   --oro: #D9A441;           
